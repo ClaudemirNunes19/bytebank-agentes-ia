@@ -168,10 +168,13 @@ def obter_llm():
         return ChatOpenAI(model="gpt-4o-mini", temperature=0)
     if PROVEDOR == "gemini":
         from langchain_google_genai import ChatGoogleGenerativeAI
-        return ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0)
+        return ChatGoogleGenerativeAI(model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"))
     return LLMOffline()
 
 
 def texto_da_resposta(resposta) -> str:
     """Extrai a string de um AIMessage (atributo ``.content``) ou devolve a própria str."""
-    return getattr(resposta, "content", resposta) if not isinstance(resposta, str) else resposta
+    conteudo = resposta if isinstance(resposta, str) else getattr(resposta, "content", resposta)
+    if isinstance(conteudo, list):  # modelos Gemini 3 devolvem uma lista de blocos {"type": "text", ...}
+        conteudo = "".join(b if isinstance(b, str) else b.get("text", "") for b in conteudo)
+    return conteudo

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+
 import re
 from dataclasses import dataclass
 
@@ -62,7 +64,7 @@ def _score(llm, pergunta: str, chunk: Document) -> float:
 
 def rerank(llm, pergunta: str, chunks: list[Document], k: int = K_FINAL):
     """Pede ao LLM uma nota de relevância por chunk e mantém os k melhores."""
-    pontuados = sorted(((_score(llm, pergunta, c), c) for c in chunks), key=lambda x: -x[0])[:k]
+    pontuados = sorted(zip(ThreadPoolExecutor(8).map(lambda c: _score(llm, pergunta, c), chunks), chunks), key=lambda x: -x[0])[:k]
     return [c for _, c in pontuados], [s for s, _ in pontuados]
 
 

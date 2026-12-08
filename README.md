@@ -59,12 +59,19 @@ cp .env.example .env        # escolha PROVEDOR e preencha a chave
 
 A tabela completa está em [`docs/03-pipeline-rag/resultados_avaliacao.md`](docs/03-pipeline-rag/resultados_avaliacao.md).
 
-> ⚠️ **Os números versionados neste repositório vêm do modo `offline`** (LLM simulado) e **validam o pipeline, não a qualidade de um LLM real**. Antes de citar resultados no portfólio, execute `PROVEDOR=openai python -m src.rag.avaliacao` (ou `gemini`) e substitua o relatório.
+Rodada real com `PROVEDOR=gemini` (LLM `gemini-3.5-flash-lite`), 10 perguntas, Gemini como juiz, em 2026-12-08:
+
+| Abordagem | Acertos |
+|---|---|
+| Sem RAG (prompt direto) | 3/10 (30%) |
+| Com RAG (8 → rerank → 4) | 10/10 (100%) |
+
+Sem RAG, o modelo respondeu com valores inventados (por exemplo, 4 TEDs gratuitas em vez de 5, e 90 dias para contestar em vez de 48 horas). São poucas perguntas e o juiz é um LLM, então o resultado mostra a diferença entre as abordagens, não uma garantia de qualidade. O modo `offline` continua útil só para testar o encanamento sem API.
 
 ## Desafios e aprendizados
 
 - **Chunking importa mais do que parece:** fatias de 30 caracteres cortam regras no meio ("…no míni | mo 2 anos…") e o LLM responde de forma incoerente. Parágrafos + overlap preservam o sentido.
-- **Recuperar não é responder:** a busca vetorial traz candidatos plausíveis (nos testes offline, chunks internos de desconto ficaram acima da regra pública de anuidade). O re-ranking e a avaliação com gabarito expõem isso.
+- **Recuperar não é responder:** a busca vetorial traz candidatos plausíveis (nos testes offline, chunks internos de desconto ficaram acima da regra pública de anuidade; com o Gemini, o re-ranking trouxe a regra certa nos 4 primeiros em todas as perguntas). O re-ranking e a avaliação com gabarito expõem isso.
 - **Segurança na recuperação, não no prompt:** `nivel_acesso` filtra antes do LLM; pedir ao modelo para "não revelar" não é controle.
 - **Ferramentas ≠ recursos:** separar mutações de leituras no MCP simplifica auditoria e aprovação.
 - **Humano no ponto certo:** o `interrupt_before` impede a mutação até a decisão, com snapshot do estado para auditoria.
